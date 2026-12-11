@@ -1,122 +1,42 @@
-# wxcloudrun-express
+# 程赫配件查询
 
-[![GitHub license](https://img.shields.io/github/license/WeixinCloud/wxcloudrun-express)](https://github.com/WeixinCloud/wxcloudrun-express)
-![GitHub package.json dependency version (prod)](https://img.shields.io/github/package-json/dependency-version/WeixinCloud/wxcloudrun-express/express)
-![GitHub package.json dependency version (prod)](https://img.shields.io/github/package-json/dependency-version/WeixinCloud/wxcloudrun-express/sequelize)
+广州程赫油泵油嘴有限公司的微信小程序。在微信登录后，可按电装号或主机号查询配件，查看适用车型、发动机和外观图片。项目包含原生小程序和微信云托管 Express 服务。
 
-微信云托管 Node.js Express 框架模版，实现简单的计数器读写接口，使用云托管 MySQL 读写、记录计数值。
+## 导入配件目录
 
-![](https://qcloudimg.tencent-cloud.cn/raw/be22992d297d1b9a1a5365e606276781.png)
+在项目根目录运行，使用 Node.js 22.9+ 和 Python 3.10+。
 
-## 快速开始
-
-前往 [微信云托管快速开始页面](https://cloud.weixin.qq.com/cloudrun/onekey)，选择相应语言的模板，根据引导完成部署。
-
-## 本地调试
-下载代码在本地调试，请参考[微信云托管本地调试指南](https://developers.weixin.qq.com/miniprogram/dev/wxcloudrun/src/guide/debug/)
-
-## 实时开发
-代码变动时，不需要重新构建和启动容器，即可查看变动后的效果。请参考[微信云托管实时开发指南](https://developers.weixin.qq.com/miniprogram/dev/wxcloudrun/src/guide/debug/dev.html)
-
-## Dockerfile最佳实践
-请参考[如何提高项目构建效率](https://developers.weixin.qq.com/miniprogram/dev/wxcloudrun/src/scene/build/speed.html)
-
-## 项目结构说明
-
-```
-.
-├── Dockerfile
-├── README.md
-├── container.config.json
-├── db.js
-├── index.js
-├── index.html
-├── package.json
+```powershell
+npm ci
+python -m pip install -r scripts/requirements.txt
+python scripts/import_catalog.py "D:\路径\丰田报价.xlsx"
+npm test
 ```
 
-- `index.js`：项目入口，实现主要的读写 API
-- `db.js`：数据库相关实现，使用 `sequelize` 作为 ORM
-- `index.html`：首页代码
-- `package.json`：Node.js 项目定义文件
-- `container.config.json`：模板部署「服务设置」初始化配置（二开请忽略）
-- `Dockerfile`：容器配置文件
+导入脚本读取报价表包含电装号或主机号的行，并将图片导出为适合微信加载的 JPEG。跨多个产品行的图片在小程序里标记为「报价表同组参考图」。查询支持完整编号、部分编号、常见斜杠缩写以及带连字符或空格的写法，匹配结果按精确、开头匹配、部分匹配排序。
 
-## 服务 API 文档
+`data/catalog.json` 和 `data/images/` 是部署所需的本地文件。报价表的价格列、原始文件和生成的目录均不入库。更新目录后，重新发布云托管容器以加载数据。
 
-### `GET /api/count`
+## 部署微信云托管
 
-获取当前计数
+1. 使用公司自己的微信小程序，在微信公众平台开通并关联云托管环境。将服务命名为 `chenghe-parts`，容器端口设为 `80`，使用根目录的 `Dockerfile`。
+2. 在云托管控制台配置以下环境变量。AppID 必须与导入微信开发者工具的 AppID 一致。
+   - `WECHAT_APP_ID`：小程序 AppID。
+   - `WECHAT_APP_SECRET`：小程序 AppSecret。
+   - `SESSION_SECRET`：至少 32 字节的随机密钥。可用 `node -p "require('node:crypto').randomBytes(32).toString('hex')"` 生成。同一服务的实例应使用相同的密钥。
+3. 使用本地代码包发布。在包含已导入目录的项目根目录执行下面的命令，然后上传到云托管。仅使用 GitHub 源码构建，容器会处于目录未导入的状态。
+4. 在云托管查看 `/healthz`。返回 `ready: true` 表示已加载配件目录。
 
-#### 请求参数
-
-无
-
-#### 响应结果
-
-- `code`：错误码
-- `data`：当前计数值
-
-##### 响应结果示例
-
-```json
-{
-  "code": 0,
-  "data": 42
-}
+```powershell
+Compress-Archive -Path Dockerfile,.dockerignore,package.json,package-lock.json,index.js,lib,data -DestinationPath ..\chenghe-parts-cloud.zip -Force
 ```
 
-#### 调用示例
+## 导入微信开发者工具
 
-```
-curl https://<云托管服务域名>/api/count
-```
+1. 导入整个项目目录，将 `project.config.json` 的 `appid` 设置为公司小程序 AppID。
+2. 将 `miniprogram/config.js` 的 `envId` 设置为云托管环境 ID，`service` 设置为云托管服务名。
+3. 编译后点击「微信一键登录」，用电装号 `095000-5600` 或主机号 `1465A041` 查找配件并打开详情，再用真机预览核对登录、搜索和图片。
 
-### `POST /api/count`
+小程序通过 `wx.cloud.callContainer` 调用云托管，登录使用 `wx.login` 和微信的凭证校验接口。每个查询和图片接口都检查登录会话。当前登录方式允许能打开小程序的微信用户登录。
 
-更新计数，自增或者清零
-
-#### 请求参数
-
-- `action`：`string` 类型，枚举值
-  - 等于 `"inc"` 时，表示计数加一
-  - 等于 `"clear"` 时，表示计数重置（清零）
-
-##### 请求参数示例
-
-```
-{
-  "action": "inc"
-}
-```
-
-#### 响应结果
-
-- `code`：错误码
-- `data`：当前计数值
-
-##### 响应结果示例
-
-```json
-{
-  "code": 0,
-  "data": 42
-}
-```
-
-#### 调用示例
-
-```
-curl -X POST -H 'content-type: application/json' -d '{"action": "inc"}' https://<云托管服务域名>/api/count
-```
-
-## 使用注意
-如果不是通过微信云托管控制台部署模板代码，而是自行复制/下载模板代码后，手动新建一个服务并部署，需要在「服务设置」中补全以下环境变量，才可正常使用，否则会引发无法连接数据库，进而导致部署失败。
-- MYSQL_ADDRESS
-- MYSQL_PASSWORD
-- MYSQL_USERNAME
-以上三个变量的值请按实际情况填写。如果使用云托管内MySQL，可以在控制台MySQL页面获取相关信息。
-
-
-## License
-
-[MIT](./LICENSE)
+本地启动服务时，将 `.env.example` 复制为 `.env` 并填写环境变量，再执行 `npm start`。

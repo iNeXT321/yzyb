@@ -1,0 +1,13 @@
+.detail { padding: 0 28rpx calc(28rpx + env(safe-area-inset-bottom)); }
+.detail-header { margin: 0 -28rpx; padding: 32rpx 34rpx 42rpx; background: #111f2e; color: #fff; }
+.series { color: #bed7e3; font-size: 25rpx; }
+.detail-title { margin-top: 12rpx; font-size: 49rpx; font-weight: 720; line-height: 1.25; overflow-wrap: anywhere; }
+.detail-panel { margin-top: 20rpx; padding: 26rpx; }
+.field { margin-top: 21rpx; padding-top: 18rpx; border-top: 1rpx solid #d9e4eb; }
+.field-header { display: flex; align-items: center; justify-content: space-between; color: #455d6e; font-size: 25rpx; }
+.copy { min-height: 56rpx; padding: 0 12rpx; color: #175467; font-size: 25rpx; font-weight: 650; }
+.field-value { margin-top: 6rpx; line-height: 1.55; overflow-wrap: anywhere; white-space: pre-line; }
+.photo { margin-top: 20rpx; background: #edf2f5; border-radius: 10rpx; overflow: hidden; }
+.product-image { display: block; width: 100%; }
+.photo-caption { padding: 12rpx 16rpx; font-size: 23rpx; }
+.photo-status, .retry { margin-top: 16rpx; }

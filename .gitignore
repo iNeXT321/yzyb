@@ -102,3 +102,14 @@ dist
 
 # TernJS port file
 .tern-port
+
+# 配件目录、工作簿和本地小程序配置
+/data/*
+!/data/.gitkeep
+*.xlsx
+*.xls
+.env.*
+!.env.example
+project.private.config.json
+__pycache__/
+/outputs/

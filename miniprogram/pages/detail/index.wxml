@@ -1,0 +1,48 @@
+<view class="detail">
+  <view wx:if="{{busy}}" class="panel detail-panel">
+    <view class="notice" role="status">正在加载配件详情…</view>
+  </view>
+  <view wx:elif="{{error}}" class="panel detail-panel">
+    <view class="notice error" role="alert">{{error}}</view>
+    <button class="secondary retry" bindtap="loadProduct">重新加载</button>
+  </view>
+  <block wx:elif="{{product}}">
+    <view class="detail-header">
+      <text class="series">{{product.category}} · {{product.series}}</text>
+      <view class="detail-title model">{{title}}</view>
+    </view>
+    <view class="panel detail-panel">
+      <view class="section-title">型号与适配</view>
+      <view wx:if="{{product.denso}}" class="field">
+        <view class="field-header"><text>电装号</text><button class="copy" data-model="{{product.denso}}" bindtap="copyModel">复制</button></view>
+        <view class="field-value model">{{product.denso}}</view>
+      </view>
+      <view wx:if="{{product.oem}}" class="field">
+        <view class="field-header"><text>主机号</text><button class="copy" data-model="{{product.oem}}" bindtap="copyModel">复制</button></view>
+        <view class="field-value model">{{product.oem}}</view>
+      </view>
+      <view wx:if="{{product.vehicle}}" class="field">
+        <view class="field-header">适用车型</view>
+        <view class="field-value">{{product.vehicle}}</view>
+      </view>
+      <view wx:if="{{product.engine}}" class="field">
+        <view class="field-header">适用发动机</view>
+        <view class="field-value">{{product.engine}}</view>
+      </view>
+      <view wx:if="{{product.unit}}" class="field">
+        <view class="field-header">单位</view>
+        <view class="field-value">{{product.unit}}</view>
+      </view>
+    </view>
+    <view wx:if="{{product.photos.length}}" class="panel detail-panel">
+      <view class="section-title">外观图片</view>
+      <view wx:if="{{photosBusy}}" class="notice photo-status" role="status">正在加载图片…</view>
+      <view wx:for="{{photos}}" wx:key="index" class="photo">
+        <image src="{{item.src}}" class="product-image" mode="widthFix" aria-label="预览配件图片" data-src="{{item.src}}" bindtap="previewPhoto" />
+        <view wx:if="{{item.shared}}" class="notice photo-caption">报价表同组参考图</view>
+      </view>
+      <view wx:if="{{photoError}}" class="notice error photo-status" role="alert">部分图片加载失败。</view>
+      <button wx:if="{{photoError}}" class="secondary retry" bindtap="loadPhotos">重新加载图片</button>
+    </view>
+  </block>
+</view>

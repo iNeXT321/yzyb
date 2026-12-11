@@ -1,0 +1,9 @@
+.login { padding: 0 32rpx calc(44rpx + env(safe-area-inset-bottom)); }
+.identity { margin: 0 -32rpx; padding: 72rpx 48rpx 104rpx; background: #111f2e; color: #fff; }
+.mark { display: flex; align-items: center; justify-content: center; width: 92rpx; height: 92rpx; background: #8bd8e6; color: #10283a; font-size: 46rpx; font-weight: 750; border-radius: 18rpx 18rpx 18rpx 5rpx; }
+.company { display: block; margin-top: 32rpx; color: #a6c4d4; font-size: 26rpx; }
+.identity-title { margin: 12rpx 0 18rpx; font-size: 60rpx; font-weight: 760; letter-spacing: 2rpx; }
+.identity-copy { color: #d4e1e7; font-size: 28rpx; line-height: 1.6; }
+.login-panel { position: relative; margin-top: -40rpx; padding: 38rpx; }
+.login-panel .section-title { margin-bottom: 26rpx; }
+.login-panel .error { margin-top: 24rpx; }

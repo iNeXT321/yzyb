@@ -1,0 +1,16 @@
+{
+  "pages": [
+    "pages/login/index",
+    "pages/search/index",
+    "pages/detail/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "程赫配件查询",
+    "navigationBarBackgroundColor": "#111f2e",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#edf2f5",
+    "backgroundTextStyle": "dark"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

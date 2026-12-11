@@ -1,21 +1,18 @@
 {
-  "name": "wxcloudrun-express",
+  "name": "chenghe-parts",
   "version": "1.0.0",
-  "description": "微信云托管 express 框架模版",
+  "private": true,
+  "description": "广州程赫油泵油嘴有限公司 · 微信小程序配件查询",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js"
+    "start": "node --env-file-if-exists=.env index.js",
+    "test": "node --test"
   },
-  "author": "",
   "license": "Apache-2.0",
-  "dependencies": {
-    "cors": "^2.8.5",
-    "express": "^4.16.4",
-    "morgan": "^1.10.0",
-    "mysql2": "^2.3.2",
-    "sequelize": "^6.8.0"
-  },
   "engines": {
-    "node": ">=12.0.0"
+    "node": ">=22.9.0"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
   }
 }

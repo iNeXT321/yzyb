@@ -1,0 +1,13 @@
+<view class="login">
+  <view class="identity">
+    <view class="mark">程</view>
+    <text class="company">广州程赫油泵油嘴有限公司</text>
+    <view class="identity-title">程赫配件查询</view>
+    <text class="identity-copy">按电装号或主机号，查找对应配件。</text>
+  </view>
+  <view class="login-panel panel">
+    <view class="section-title">登录后查询</view>
+    <button class="primary" loading="{{busy}}" disabled="{{busy}}" bindtap="login">微信一键登录</button>
+    <view wx:if="{{error}}" class="notice error" role="alert">{{error}}</view>
+  </view>
+</view>

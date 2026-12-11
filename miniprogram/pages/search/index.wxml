@@ -1,0 +1,50 @@
+<view class="search-header">
+  <view class="header-top">
+    <text class="company">广州程赫油泵油嘴有限公司</text>
+    <button class="logout" bindtap="logout">退出登录</button>
+  </view>
+  <view class="page-title">配件型号查询</view>
+  <view class="search-box">
+    <view class="search-icon" aria-hidden="true"></view>
+    <input class="search-input" aria-label="输入电装号或主机号" placeholder="输入电装号或主机号" placeholder-class="placeholder" value="{{query}}" maxlength="64" confirm-type="search" bindinput="onInput" bindconfirm="submit" />
+    <button wx:if="{{query}}" class="clear" aria-label="清空搜索" bindtap="clearQuery">×</button>
+    <button class="search-button" bindtap="submit">搜索</button>
+  </view>
+</view>
+<view class="search-content">
+  <view wx:if="{{state === 'idle'}}" class="panel welcome">
+    <view class="section-title">试试按型号搜索</view>
+    <view class="examples">
+      <button class="example model" data-code="095000-5600" bindtap="useExample">095000-5600</button>
+      <button class="example model" data-code="1465A041" bindtap="useExample">1465A041</button>
+    </view>
+  </view>
+  <view wx:elif="{{state === 'short'}}" class="notice">请输入至少 2 位型号字符。</view>
+  <view wx:elif="{{state === 'loading'}}" class="notice" role="status">正在查找配件…</view>
+  <view wx:elif="{{state === 'error'}}" class="panel welcome">
+    <view class="notice error" role="alert">{{error}}</view>
+    <button class="secondary" bindtap="retry">重新查询</button>
+  </view>
+  <view wx:elif="{{state === 'empty'}}" class="panel welcome">
+    <view class="section-title">没有找到匹配的配件</view>
+    <view class="notice">请检查型号，或输入其中几位再查一次。</view>
+  </view>
+  <block wx:elif="{{state === 'results'}}">
+    <view class="results-count" role="status">找到 {{total}} 条配件</view>
+    <view wx:for="{{results}}" wx:key="id" class="panel product" hover-class="product-pressed" role="button" data-id="{{item.id}}" bindtap="openProduct">
+      <view class="product-main">
+        <view class="product-heading">
+          <text class="item-type">{{item.category}} · {{item.series}}</text>
+          <text wx:if="{{item.exact}}" class="match">精确匹配</text>
+        </view>
+        <view class="product-model model">{{item.title}}</view>
+        <view wx:if="{{item.denso && item.denso !== item.title}}" class="product-oem">电装号 {{item.denso}}</view>
+        <view wx:if="{{item.oem}}" class="product-oem">主机号 {{item.oem}}</view>
+        <view wx:if="{{item.context}}" class="product-context">{{item.context}}</view>
+      </view>
+      <view class="chevron" aria-hidden="true"></view>
+    </view>
+    <view wx:if="{{moreError}}" class="notice error" role="alert">{{moreError}}</view>
+    <button wx:if="{{hasMore}}" class="secondary load-more" loading="{{loadingMore}}" disabled="{{loadingMore}}" bindtap="loadMore">{{moreError ? '重试' : '查看更多'}}</button>
+  </block>
+</view>

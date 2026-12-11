@@ -1,0 +1,13 @@
+{
+  "appid": "touristappid",
+  "projectname": "程赫配件查询",
+  "compileType": "miniprogram",
+  "miniprogramRoot": "miniprogram/",
+  "libVersion": "3.7.0",
+  "setting": {
+    "es6": true,
+    "enhance": true,
+    "minified": true,
+    "urlCheck": true
+  }
+}
