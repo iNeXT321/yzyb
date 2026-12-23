@@ -1,11 +1,61 @@
-page { background: #edf2f5; color: #142838; font-family: "Inter", "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 28rpx; }
-button { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; line-height: 1.4; }
+page {
+  background: #edf2f5;
+  color: #142838;
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 28rpx;
+  line-height: 1.5;
+}
+
+button {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
 button::after { border: none; }
-button[disabled] { opacity: .65; }
-.panel { background: #fff; border: 1rpx solid #d5e1e8; border-radius: 18rpx; box-sizing: border-box; }
-.section-title { font-size: 33rpx; font-weight: 700; }
-.model { font-family: "IBM Plex Mono", Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
-.primary { min-height: 92rpx; padding: 20rpx; color: #fff; background: #174e68; border-radius: 12rpx; font-size: 31rpx; font-weight: 680; }
-.secondary { min-height: 76rpx; padding: 16rpx 24rpx; color: #174e68; background: #e3f0f5; border-radius: 10rpx; font-size: 27rpx; font-weight: 650; }
-.notice { color: #455d6e; line-height: 1.55; font-size: 27rpx; }
-.error { color: #9c3426; }
+
+.panel {
+  box-sizing: border-box;
+  border: 1rpx solid #d5e1e8;
+  border-radius: 20rpx;
+  background: #fff;
+}
+
+.section-title { font-size: 32rpx; font-weight: 700; line-height: 1.35; }
+.model { font-family: Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+.notice { color: #455d6e; font-size: 27rpx; line-height: 1.55; }
+
+.primary,
+.secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 88rpx;
+  padding: 16rpx 24rpx;
+  border-radius: 14rpx;
+  font-size: 29rpx;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.primary { color: #fff; background: #174e68; }
+.primary-hover { background: #103d53; }
+.primary[disabled] { color: #fff; background: #356077; }
+
+.secondary { color: #174e68; background: #e3f0f5; }
+.secondary-hover { background: #d3e7ef; }
+.secondary[disabled] { color: #39596b; background: #e3f0f5; }
+
+.error {
+  padding: 16rpx 20rpx;
+  border-radius: 12rpx;
+  background: #fff2ef;
+  color: #8a2c21;
+  overflow-wrap: break-word;
+}

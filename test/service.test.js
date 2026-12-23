@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const { createHmac } = require("node:crypto");
 const { mkdtemp, rm, writeFile } = require("node:fs/promises");
 const { once } = require("node:events");
 const { tmpdir } = require("node:os");
@@ -6,11 +7,15 @@ const { join } = require("node:path");
 const { test } = require("node:test");
 const { createApp } = require("../index");
 const { createCatalog } = require("../lib/catalog");
-const { createSessions } = require("../lib/wechat");
+const { createAccountLogin, createSessions, hashPassword } = require("../lib/auth");
 
 test("requires a verified, unexpired session on search, detail and photo endpoints", async (t) => {
   let now = 0;
-  const sessions = createSessions("test-key-used-for-session-signing", () => now);
+  const secret = "test-key-used-for-session-signing";
+  const sessions = createSessions(secret, () => now);
+  const username = "test-user";
+  const password = "test-catalog-password";
+  const login = createAccountLogin(username, await hashPassword(password));
   const imageDir = await mkdtemp(join(tmpdir(), "chenghe-test-"));
   t.after(() => rm(imageDir, { recursive: true, force: true }));
   const file = "acbd1234567890ef.jpg";
@@ -20,7 +25,7 @@ test("requires a verified, unexpired session on search, detail and photo endpoin
   const catalog = createCatalog([{
     id: "1-5", denso: "095000-5600", oem: "1465A041", photos: [{ file, shared: true }],
   }], imageDir);
-  const app = createApp({ catalog, sessions, login: async (code) => code === "valid" ? "test-user" : null });
+  const app = createApp({ catalog, sessions, login });
   const server = app.listen(0, "127.0.0.1");
   t.after(() => server.close());
   await once(server, "listening");
@@ -39,15 +44,19 @@ test("requires a verified, unexpired session on search, detail and photo endpoin
   }
 
   const headers = { "Content-Type": "application/json" };
-  assert.equal((await request("/api/login", { method: "POST", headers, body: "{}" })).status, 400);
-  assert.equal((await request("/api/login", {
-    method: "POST", headers, body: JSON.stringify({ code: "used" }),
-  })).status, 401);
-  const login = await request("/api/login", {
-    method: "POST", headers, body: JSON.stringify({ code: "valid" }),
-  });
-  assert.equal(login.status, 200);
-  const { token } = await login.json();
+  const signIn = (body) => request("/api/login", { method: "POST", headers, body: JSON.stringify(body) });
+  assert.equal((await signIn({})).status, 400);
+  assert.equal((await signIn({ code: "old-wechat-code" })).status, 400);
+  assert.equal((await signIn({ username, password: "incorrect" })).status, 401);
+  assert.equal((await signIn({ username: "other", password })).status, 401);
+  const signedIn = await signIn({ username, password });
+  assert.equal(signedIn.status, 200);
+  const { token } = await signedIn.json();
+
+  const oldPayload = Buffer.from(JSON.stringify({ sub: "test-openid", exp: 1000 })).toString("base64url");
+  const oldSignature = createHmac("sha256", secret).update(oldPayload).digest("base64url");
+  const oldSession = { headers: { Authorization: `Bearer ${oldPayload}.${oldSignature}` } };
+  assert.equal((await request(search, oldSession)).status, 401);
 
   const options = { headers: { Authorization: `Bearer ${token}` } };
   assert.equal((await request("/api/session", options)).status, 200);
@@ -62,4 +71,25 @@ test("requires a verified, unexpired session on search, detail and photo endpoin
 
   now += 7 * 24 * 60 * 60 * 1000;
   assert.equal((await request(search, options)).status, 401);
+});
+
+test("limits consecutive login attempts", async (t) => {
+  const app = createApp({ login: async () => null });
+  const server = app.listen(0, "127.0.0.1");
+  t.after(() => server.close());
+  await once(server, "listening");
+  const url = `http://127.0.0.1:${server.address().port}/api/login`;
+  const options = {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: "test-user", password: "incorrect" }),
+  };
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const response = await fetch(url, options);
+    assert.equal(response.status, 401);
+    await response.json();
+  }
+  const limited = await fetch(url, options);
+  assert.equal(limited.status, 429);
+  assert.ok(Number(limited.headers.get("retry-after")) > 0);
 });

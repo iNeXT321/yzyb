@@ -4,7 +4,7 @@
   </view>
   <view wx:elif="{{error}}" class="panel detail-panel">
     <view class="notice error" role="alert">{{error}}</view>
-    <button class="secondary retry" bindtap="loadProduct">重新加载</button>
+    <button class="secondary retry" hover-class="secondary-hover" bindtap="loadProduct">重新加载</button>
   </view>
   <block wx:elif="{{product}}">
     <view class="detail-header">
@@ -14,11 +14,11 @@
     <view class="panel detail-panel">
       <view class="section-title">型号与适配</view>
       <view wx:if="{{product.denso}}" class="field">
-        <view class="field-header"><text>电装号</text><button class="copy" data-model="{{product.denso}}" bindtap="copyModel">复制</button></view>
+        <view class="field-header"><text>电装号</text><button class="copy" hover-class="copy-hover" aria-label="复制电装号" data-model="{{product.denso}}" bindtap="copyModel">复制</button></view>
         <view class="field-value model">{{product.denso}}</view>
       </view>
       <view wx:if="{{product.oem}}" class="field">
-        <view class="field-header"><text>主机号</text><button class="copy" data-model="{{product.oem}}" bindtap="copyModel">复制</button></view>
+        <view class="field-header"><text>主机号</text><button class="copy" hover-class="copy-hover" aria-label="复制主机号" data-model="{{product.oem}}" bindtap="copyModel">复制</button></view>
         <view class="field-value model">{{product.oem}}</view>
       </view>
       <view wx:if="{{product.vehicle}}" class="field">
@@ -34,15 +34,19 @@
         <view class="field-value">{{product.unit}}</view>
       </view>
     </view>
-    <view wx:if="{{product.photos.length}}" class="panel detail-panel">
+    <view class="panel detail-panel">
       <view class="section-title">外观图片</view>
+      <view wx:if="{{!product.photos.length}}" class="notice photo-status">暂无配件图片。</view>
       <view wx:if="{{photosBusy}}" class="notice photo-status" role="status">正在加载图片…</view>
       <view wx:for="{{photos}}" wx:key="index" class="photo">
-        <image src="{{item.src}}" class="product-image" mode="widthFix" aria-label="预览配件图片" data-src="{{item.src}}" bindtap="previewPhoto" />
-        <view wx:if="{{item.shared}}" class="notice photo-caption">报价表同组参考图</view>
+        <image src="{{item.src}}" class="product-image" mode="aspectFit" aria-label="预览配件图片" data-src="{{item.src}}" bindtap="previewPhoto" binderror="onPhotoError" />
+        <view class="photo-caption">
+          <text wx:if="{{item.shared}}">同组参考图</text>
+          <button class="photo-preview" hover-class="copy-hover" data-src="{{item.src}}" bindtap="previewPhoto">查看大图</button>
+        </view>
       </view>
-      <view wx:if="{{photoError}}" class="notice error photo-status" role="alert">部分图片加载失败。</view>
-      <button wx:if="{{photoError}}" class="secondary retry" bindtap="loadPhotos">重新加载图片</button>
+      <view wx:if="{{photoError && !photosBusy}}" class="notice error photo-status" role="alert">{{photos.length ? '部分图片加载失败。' : '图片加载失败。'}}</view>
+      <button wx:if="{{photoError && !photosBusy}}" class="secondary retry" hover-class="secondary-hover" bindtap="loadPhotos">重新加载图片</button>
     </view>
   </block>
 </view>

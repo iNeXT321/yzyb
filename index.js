@@ -1,9 +1,13 @@
 const express = require("express");
 const { loadCatalog, normalize } = require("./lib/catalog");
-const { createSessions, createWechatLogin } = require("./lib/wechat");
+const { createSessions, createAccountLogin } = require("./lib/auth");
+
+const loginWindowMs = 60_000;
+const loginAttemptLimit = 20;
 
 function createApp({ catalog, sessions, login }) {
   const app = express();
+  let loginWindow = { expiresAt: 0, attempts: 0 };
   app.disable("x-powered-by");
   app.use("/api", (req, res, next) => {
     res.set("Cache-Control", "no-store");
@@ -16,19 +20,24 @@ function createApp({ catalog, sessions, login }) {
   });
 
   app.post("/api/login", async (req, res) => {
-    const code = req.body?.code;
-    if (typeof code !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(code)) {
-      return res.status(400).json({ message: "缺少微信登录凭证" });
+    const { username, password } = req.body || {};
+    if (typeof username !== "string" || !username.length || username.length > 64 ||
+        typeof password !== "string" || !password.length || password.length > 128) {
+      return res.status(400).json({ message: "请输入有效的账号和密码" });
     }
-    let openid;
-    try {
-      openid = await login(code);
-    } catch (error) {
-      console.error("微信登录失败", error.message);
-      return res.status(502).json({ message: "微信登录服务暂不可用，请稍后再试" });
+
+    const now = Date.now();
+    if (now >= loginWindow.expiresAt) loginWindow = { expiresAt: now + loginWindowMs, attempts: 0 };
+    const window = loginWindow;
+    if (window.attempts >= loginAttemptLimit) {
+      res.set("Retry-After", String(Math.ceil((window.expiresAt - now) / 1000)));
+      return res.status(429).json({ message: "登录尝试过多，请稍后再试" });
     }
-    if (!openid) return res.status(401).json({ message: "微信登录已失效，请重新点击登录" });
-    res.json({ token: sessions.issue(openid) });
+    window.attempts += 1;
+    const account = await login(username, password);
+    if (!account) return res.status(401).json({ message: "账号或密码错误" });
+    window.attempts -= 1;
+    res.json({ token: sessions.issue(account) });
   });
 
   app.use("/api", (req, res, next) => {
@@ -80,13 +89,20 @@ function createApp({ catalog, sessions, login }) {
 }
 
 if (require.main === module) {
-  const { WECHAT_APP_ID, WECHAT_APP_SECRET, SESSION_SECRET, PORT = "80" } = process.env;
+  const { LOGIN_USERNAME, LOGIN_PASSWORD_HASH, SESSION_SECRET, PORT = "8080" } = process.env;
   const app = createApp({
     catalog: loadCatalog(),
     sessions: createSessions(SESSION_SECRET),
-    login: createWechatLogin(WECHAT_APP_ID, WECHAT_APP_SECRET),
+    login: createAccountLogin(LOGIN_USERNAME, LOGIN_PASSWORD_HASH),
   });
-  app.listen(Number(PORT), "0.0.0.0", () => console.log(`程赫配件查询服务已启动，端口 ${PORT}`));
+  app.listen(Number(PORT), "0.0.0.0", (error) => {
+    if (error) {
+      console.error("程赫配件查询服务启动失败", error);
+      process.exitCode = 1;
+      return;
+    }
+    console.log(`程赫配件查询服务已启动，端口 ${PORT}`);
+  });
 }
 
 module.exports = { createApp };

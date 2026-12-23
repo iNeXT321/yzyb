@@ -6,9 +6,9 @@ RUN npm ci --omit=dev
 
 COPY index.js ./
 COPY lib ./lib
-COPY data ./data
+COPY --chown=node:node data ./data
 
 ENV NODE_ENV=production
-EXPOSE 80
+EXPOSE 8080
 USER node
 CMD ["node", "index.js"]

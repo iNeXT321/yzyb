@@ -67,8 +67,18 @@ Page({
     this.setData({
       photos: [...this.data.photos, ...photos].sort((left, right) => left.index - right.index),
       photosBusy: false,
-      photoError: results.some((result) => result.status === "rejected"),
+      photoError: this.data.photoError || results.some((result) => result.status === "rejected"),
     });
+  },
+
+  onPhotoError(event) {
+    const { src } = event.currentTarget.dataset;
+    if (this.closed || !this.data.photos.some((photo) => photo.src === src)) return;
+    this.setData({
+      photos: this.data.photos.filter((photo) => photo.src !== src),
+      photoError: true,
+    });
+    deleteImage(src);
   },
 
   previewPhoto(event) {

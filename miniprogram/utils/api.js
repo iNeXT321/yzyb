@@ -39,18 +39,11 @@ async function request(path, { method = "GET", data, publicRoute = false } = {})
   return body;
 }
 
-async function signIn() {
-  let credentials;
-  try {
-    credentials = await wx.login();
-  } catch (error) {
-    throw new Error("获取微信登录凭证失败，请重新登录");
-  }
-
+async function signIn(username, password) {
   const { token } = await request("/api/login", {
     method: "POST",
     publicRoute: true,
-    data: { code: credentials.code },
+    data: { username, password },
   });
   wx.setStorageSync(sessionKey, token);
 }

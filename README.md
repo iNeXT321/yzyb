@@ -1,6 +1,6 @@
 # 程赫配件查询
 
-广州程赫油泵油嘴有限公司的微信小程序。在微信登录后，可按电装号或主机号查询配件，查看适用车型、发动机和外观图片。项目包含原生小程序和微信云托管 Express 服务。
+广州程赫油泵油嘴有限公司的微信小程序。使用配置好的账号和密码登录后，可按电装号或主机号查询配件，查看适用车型、发动机和外观图片。项目包含原生小程序和微信云托管 Express 服务。
 
 ## 导入配件目录
 
@@ -19,13 +19,19 @@ npm test
 
 ## 部署微信云托管
 
-1. 使用公司自己的微信小程序，在微信公众平台开通并关联云托管环境。将服务命名为 `chenghe-parts`，容器端口设为 `80`，使用根目录的 `Dockerfile`。
-2. 在云托管控制台配置以下环境变量。AppID 必须与导入微信开发者工具的 AppID 一致。
-   - `WECHAT_APP_ID`：小程序 AppID。
-   - `WECHAT_APP_SECRET`：小程序 AppSecret。
+1. 使用公司自己的微信小程序，在微信公众平台开通并关联云托管环境。服务名须与 `miniprogram/config.js` 一致，容器端口设为 `8080`，使用根目录的 `Dockerfile`。
+2. 在云托管控制台配置以下环境变量。同一服务的实例应使用相同的值。
+   - `LOGIN_USERNAME`：配件查询账号，支持字母、数字、下划线、连字符和点。
+   - `LOGIN_PASSWORD_HASH`：用下方命令生成的密码哈希。
    - `SESSION_SECRET`：至少 32 字节的随机密钥。可用 `node -p "require('node:crypto').randomBytes(32).toString('hex')"` 生成。同一服务的实例应使用相同的密钥。
 3. 使用本地代码包发布。在包含已导入目录的项目根目录执行下面的命令，然后上传到云托管。仅使用 GitHub 源码构建，容器会处于目录未导入的状态。
 4. 在云托管查看 `/healthz`。返回 `ready: true` 表示已加载配件目录。
+
+在项目根目录使用 PowerShell 7.2 或更新版本生成密码哈希。将输出仅保存到云托管的 `LOGIN_PASSWORD_HASH` 或本地忽略的 `.env`。更换密码时可同时更换 `SESSION_SECRET`，使已有会话失效。
+
+```powershell
+Read-Host "登录密码" -MaskInput | node -e "const fs = require('node:fs'); const password = fs.readFileSync(0, 'utf8').replace(/\r?\n$/, ''); require('./lib/auth').hashPassword(password).then(console.log)"
+```
 
 ```powershell
 Compress-Archive -Path Dockerfile,.dockerignore,package.json,package-lock.json,index.js,lib,data -DestinationPath ..\chenghe-parts-cloud.zip -Force
@@ -35,8 +41,8 @@ Compress-Archive -Path Dockerfile,.dockerignore,package.json,package-lock.json,i
 
 1. 导入整个项目目录，将 `project.config.json` 的 `appid` 设置为公司小程序 AppID。
 2. 将 `miniprogram/config.js` 的 `envId` 设置为云托管环境 ID，`service` 设置为云托管服务名。
-3. 编译后点击「微信一键登录」，用电装号 `095000-5600` 或主机号 `1465A041` 查找配件并打开详情，再用真机预览核对登录、搜索和图片。
+3. 编译后输入配置的账号和密码，用电装号 `095000-5600` 或主机号 `1465A041` 查找配件并打开详情，再用真机预览核对登录、搜索和图片。
 
-小程序通过 `wx.cloud.callContainer` 调用云托管，登录使用 `wx.login` 和微信的凭证校验接口。每个查询和图片接口都检查登录会话。当前登录方式允许能打开小程序的微信用户登录。
+小程序通过 `wx.cloud.callContainer` 调用云托管。服务端校验账号和密码并限制连续失败的登录尝试，每个查询和图片接口都检查登录会话。此前的微信登录会话在升级后失效。
 
 本地启动服务时，将 `.env.example` 复制为 `.env` 并填写环境变量，再执行 `npm start`。

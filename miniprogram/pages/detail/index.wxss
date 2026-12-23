@@ -1,13 +1,31 @@
-.detail { padding: 0 28rpx calc(28rpx + env(safe-area-inset-bottom)); }
-.detail-header { margin: 0 -28rpx; padding: 32rpx 34rpx 42rpx; background: #111f2e; color: #fff; }
+.detail { padding: 0 28rpx 28rpx; padding-bottom: calc(28rpx + env(safe-area-inset-bottom)); }
+.detail-header { margin: 0 -28rpx; padding: 24rpx 28rpx 32rpx; background: #111f2e; color: #fff; }
 .series { color: #bed7e3; font-size: 25rpx; }
-.detail-title { margin-top: 12rpx; font-size: 49rpx; font-weight: 720; line-height: 1.25; overflow-wrap: anywhere; }
-.detail-panel { margin-top: 20rpx; padding: 26rpx; }
-.field { margin-top: 21rpx; padding-top: 18rpx; border-top: 1rpx solid #d9e4eb; }
+.detail-title { margin-top: 8rpx; font-size: 47rpx; font-weight: 720; line-height: 1.25; overflow-wrap: break-word; }
+.detail-panel { margin-top: 18rpx; padding: 24rpx; }
+.field { margin-top: 16rpx; padding-top: 14rpx; border-top: 1rpx solid #d9e4eb; }
 .field-header { display: flex; align-items: center; justify-content: space-between; color: #455d6e; font-size: 25rpx; }
-.copy { min-height: 56rpx; padding: 0 12rpx; color: #175467; font-size: 25rpx; font-weight: 650; }
-.field-value { margin-top: 6rpx; line-height: 1.55; overflow-wrap: anywhere; white-space: pre-line; }
-.photo { margin-top: 20rpx; background: #edf2f5; border-radius: 10rpx; overflow: hidden; }
-.product-image { display: block; width: 100%; }
-.photo-caption { padding: 12rpx 16rpx; font-size: 23rpx; }
+.copy,
+.photo-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 72rpx;
+  padding: 0;
+  border-radius: 10rpx;
+  background: #eaf4f6;
+  color: #175467;
+  font-size: 26rpx;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.copy { flex: 0 0 96rpx; width: 96rpx; margin: 0 0 0 12rpx; }
+.copy-hover { background: #d8edf1; }
+.field-value { margin-top: 4rpx; line-height: 1.55; overflow-wrap: break-word; white-space: pre-line; }
+.field-value.model { word-break: break-word; }
+.photo { margin-top: 18rpx; overflow: hidden; border: 1rpx solid #d9e4eb; border-radius: 14rpx; }
+.product-image { display: block; width: 100%; height: 380rpx; background: #fff; }
+.photo-caption { display: flex; align-items: center; padding: 8rpx 12rpx; border-top: 1rpx solid #e1eaef; background: #f6f9fb; color: #455d6e; font-size: 24rpx; }
+.photo-preview { flex: 0 0 156rpx; width: 156rpx; margin: 0 0 0 auto; }
 .photo-status, .retry { margin-top: 16rpx; }

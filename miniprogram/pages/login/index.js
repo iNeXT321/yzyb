@@ -16,11 +16,17 @@ Page({
     }
   },
 
-  async login() {
+  async login(event) {
     if (this.data.busy) return;
+    const { username = "", password = "" } = event.detail.value;
+    const account = username.trim();
+    if (!account || !password) {
+      this.setData({ error: "请输入账号和密码" });
+      return;
+    }
     this.setData({ busy: true, error: "" });
     try {
-      await signIn();
+      await signIn(account, password);
       wx.reLaunch({ url: "/pages/search/index" });
     } catch (error) {
       this.setData({ error: error.message });
