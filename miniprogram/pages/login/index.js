@@ -4,7 +4,10 @@ Page({
   data: { busy: false, error: "" },
 
   async onLoad() {
-    if (!getToken()) return;
+    if (!getToken()) {
+      this.warmup = request("/healthz", { publicRoute: true }).catch(() => null);
+      return;
+    }
     this.setData({ busy: true });
     try {
       await request("/api/session");
@@ -26,6 +29,7 @@ Page({
     }
     this.setData({ busy: true, error: "" });
     try {
+      await this.warmup;
       await signIn(account, password);
       wx.reLaunch({ url: "/pages/search/index" });
     } catch (error) {

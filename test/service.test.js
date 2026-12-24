@@ -45,7 +45,13 @@ test("requires a verified, unexpired session on search, detail and photo endpoin
 
   const headers = { "Content-Type": "application/json" };
   const signIn = (body) => request("/api/login", { method: "POST", headers, body: JSON.stringify(body) });
-  assert.equal((await signIn({})).status, 400);
+  const health = await request("/healthz");
+  assert.deepEqual(await health.json(), {
+    service: "chenghe-parts", version: require("../package.json").version, loginMode: "account", ready: true,
+  });
+  const emptyLogin = await signIn({});
+  assert.equal(emptyLogin.status, 400);
+  assert.deepEqual(await emptyLogin.json(), { message: "请输入有效的账号和密码" });
   assert.equal((await signIn({ code: "old-wechat-code" })).status, 400);
   assert.equal((await signIn({ username, password: "incorrect" })).status, 401);
   assert.equal((await signIn({ username: "other", password })).status, 401);

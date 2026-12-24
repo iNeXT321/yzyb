@@ -1,4 +1,5 @@
 const express = require("express");
+const { name, version } = require("./package.json");
 const { loadCatalog, normalize } = require("./lib/catalog");
 const { createSessions, createAccountLogin } = require("./lib/auth");
 
@@ -16,7 +17,7 @@ function createApp({ catalog, sessions, login }) {
   app.use(express.json({ limit: "4kb" }));
 
   app.get(["/", "/healthz"], (req, res) => {
-    res.json({ service: "chenghe-parts", ready: Boolean(catalog) });
+    res.json({ service: name, version, loginMode: "account", ready: Boolean(catalog) });
   });
 
   app.post("/api/login", async (req, res) => {

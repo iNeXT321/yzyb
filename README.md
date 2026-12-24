@@ -25,7 +25,8 @@ npm test
    - `LOGIN_PASSWORD_HASH`：用下方命令生成的密码哈希。
    - `SESSION_SECRET`：至少 32 字节的随机密钥。可用 `node -p "require('node:crypto').randomBytes(32).toString('hex')"` 生成。同一服务的实例应使用相同的密钥。
 3. 使用本地代码包发布。在包含已导入目录的项目根目录执行下面的命令，然后上传到云托管。仅使用 GitHub 源码构建，容器会处于目录未导入的状态。
-4. 在云托管查看 `/healthz`。返回 `ready: true` 表示已加载配件目录。
+4. 先更新云托管，再发布小程序。通过小程序所用环境和服务调用 `GET /healthz`，核对 `version` 与 `package.json` 一致、`loginMode` 为 `account`、`ready` 为 `true`。单独的 `ready: true` 只能说明目录已加载。
+5. 向 `POST /api/login` 发送空 JSON 对象 `{}`，应收到 HTTP 400 和「请输入有效的账号和密码」。如果收到「缺少微信登录凭证」，仍有流量指向旧微信登录服务。请核对环境 ID、服务名、已部署的代码包和流量分配。验证账号登录与配件查询后再提交小程序审核。
 
 在项目根目录使用 PowerShell 7.2 或更新版本生成密码哈希。将输出仅保存到云托管的 `LOGIN_PASSWORD_HASH` 或本地忽略的 `.env`。更换密码时可同时更换 `SESSION_SECRET`，使已有会话失效。
 
@@ -34,7 +35,9 @@ Read-Host "登录密码" -MaskInput | node -e "const fs = require('node:fs'); co
 ```
 
 ```powershell
-Compress-Archive -Path Dockerfile,.dockerignore,package.json,package-lock.json,index.js,lib,data -DestinationPath ..\chenghe-parts-cloud.zip -Force
+$version = (Get-Content -Raw package.json | ConvertFrom-Json).version
+New-Item -ItemType Directory -Force outputs | Out-Null
+tar -a -cf "outputs/chenghe-parts-cloud-$version.zip" Dockerfile .dockerignore package.json package-lock.json index.js lib/auth.js lib/catalog.js data/catalog.json data/images
 ```
 
 ## 导入微信开发者工具
