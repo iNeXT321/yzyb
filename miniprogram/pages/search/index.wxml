@@ -6,9 +6,9 @@
   </view>
   <view class="finder">
     <view class="lens" aria-hidden="true"></view>
-    <input class="query" aria-label="搜索配件" placeholder="电装号、主机号、车型或类别" value="{{query}}" maxlength="64" confirm-type="search" bindinput="onInput" bindconfirm="submit" />
-    <button wx:if="{{query}}" class="clear" bindtap="clearQuery" aria-label="清空关键词">×</button>
-    <button class="go" bindtap="submit">搜索</button>
+    <input class="query" aria-label="按电装号、主机号、车型或类别搜索" placeholder="电装号、主机号或车型" value="{{query}}" maxlength="64" confirm-type="search" bindinput="onInput" bindconfirm="submit" />
+    <button wx:if="{{query}}" class="clear" size="mini" bindtap="clearQuery" aria-label="清空关键词">×</button>
+    <button class="go" size="mini" bindtap="submit">搜索</button>
   </view>
   <view wx:if="{{state !== 'idle'}}" class="line scope">
     <text>{{filter ? filter.title : '全部产品'}}</text>

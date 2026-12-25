@@ -5,12 +5,13 @@
 .exit, .back { padding: 16rpx 0 16rpx 16rpx; font-size: 25rpx; flex-shrink: 0; }
 .scope { margin-bottom: -16rpx; word-break: break-all; }
 .back, .amount { color: #9ce7d7; }
-.finder { padding: 8rpx; background: white; border-radius: 16rpx; }
-.lens { margin: 0 22rpx 4rpx 16rpx; width: 23rpx; height: 23rpx; border: 4rpx solid #455d6e; border-radius: 50%; position: relative; }
+.finder { padding: 8rpx; background: white; border-radius: 16rpx; overflow: hidden; }
+.lens { flex: none; margin: 0 22rpx 4rpx 16rpx; width: 23rpx; height: 23rpx; border: 4rpx solid #455d6e; border-radius: 50%; position: relative; }
 .lens::after { content: ""; width: 13rpx; height: 4rpx; background: #455d6e; position: absolute; right: -12rpx; bottom: -5rpx; transform: rotate(45deg); }
-.query { flex: 1; min-width: 0; color: #142838; height: 72rpx; font-size: 28rpx; }
-.clear { width: 64rpx; color: #455d6e; font-size: 42rpx; }
-.go { background: #006b68; border-radius: 11rpx; width: 116rpx; line-height: 72rpx; font-weight: 650; }
+.query { flex: 1 1 0%; width: 0; min-width: 0; color: #142838; height: 80rpx; font-size: 28rpx; }
+.finder button { flex: none; min-width: 0; padding: 0; margin: 0; line-height: 80rpx; }
+.finder .clear { width: 68rpx; color: #455d6e; font-size: 42rpx; }
+.finder .go { background: #006b68; border-radius: 11rpx; width: 124rpx; font-size: 28rpx; font-weight: 650; }
 .content { padding: 0 28rpx calc(40rpx + env(safe-area-inset-bottom)); }
 .overview { margin: -1rpx -28rpx 0; position: relative; background: #111f2e; color: white; overflow: hidden; padding: 12rpx 32rpx 66rpx; }
 .sketch { width: 248rpx; height: 248rpx; position: absolute; right: 6rpx; top: -12rpx; }
@@ -36,7 +37,7 @@
 .switch button { padding: 12rpx 24rpx; font-size: 25rpx; color: #455d6e; }
 .switch .active { border-radius: 10rpx; background: white; color: #006b68; font-weight: 700; }
 .caption { margin: 12rpx 0; font-size: 24rpx; }
-.group { width: 100%; padding: 21rpx 0; text-align: left; }
+.groups .group { width: 100%; padding: 21rpx 0; text-align: left; }
 .group-name { flex: 1; font-weight: 650; word-break: break-all; }
 .priced, .key, .label, .more, .muted { font-size: 24rpx; color: #526879; }
 .number { min-width: 125rpx; text-align: right; font-size: 27rpx; font-weight: 600; }

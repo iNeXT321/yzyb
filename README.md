@@ -26,12 +26,12 @@ npm test
 
 ## 部署微信云托管
 
-1. 使用公司自己的微信小程序，在微信公众平台开通并关联云托管环境。服务名须与 `miniprogram/config.js` 一致，容器端口设为 `8080`，使用根目录的 `Dockerfile`。
+1. 云托管的代码包和 GitHub 自动部署都使用根目录 Dockerfile，健康探测和容器端口统一为 80。服务名须与 miniprogram/config.js 一致。本地直接启动 Node 时默认监听 8080。
 2. 在云托管控制台配置以下环境变量。同一服务的实例应使用相同的值。
    - `LOGIN_USERNAME`：配件查询账号，支持字母、数字、下划线、连字符和点。
    - `LOGIN_PASSWORD_HASH`：用下方命令生成的密码哈希。
    - `SESSION_SECRET`：至少 32 字节的随机密钥。可用 `node -p "require('node:crypto').randomBytes(32).toString('hex')"` 生成。同一服务的实例应使用相同的密钥。
-3. 使用本地代码包发布。在包含已导入目录的项目根目录执行下面的命令，然后上传到云托管。仅使用 GitHub 源码构建，容器会处于目录未导入的状态。
+3. 首次升级先使用含初始目录的本地代码包。服务先写入全部图片，再保存底表到 chenghe_parts.catalog_assets。后续 GitHub 自动部署直接从 MySQL 读取底表和图片，并叠加线上编辑记录。缺失底表时容器会停止启动，避免空目录接管流量。后续上传的本地包不会替换已有底表。
 4. 先更新云托管，再发布小程序。通过小程序所用环境和服务调用 `GET /healthz`，核对 `version` 与 `package.json` 一致、`loginMode` 为 `account`、`ready` 为 `true`。单独的 `ready: true` 只能说明目录已加载。
 5. 向 `POST /api/login` 发送空 JSON 对象 `{}`，应收到 HTTP 400 和「请输入有效的账号和密码」。如果收到「缺少微信登录凭证」，仍有流量指向旧微信登录服务。请核对环境 ID、服务名、已部署的代码包和流量分配。验证账号登录与配件查询后再提交小程序审核。
 

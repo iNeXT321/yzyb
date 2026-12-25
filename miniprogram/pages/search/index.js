@@ -68,11 +68,13 @@ Page({
   },
 
   onInput(event) { this.queueSearch(event.detail.value); },
-  submit() {
-    if (!this.data.query.trim() && !this.data.filter) {
+  submit(event) {
+    const value = event?.detail?.value;
+    const query = typeof value === "string" ? value : this.data.query;
+    if (!query.trim() && !this.data.filter) {
       this.setData({ filter: { title: "全部产品" } });
     }
-    this.queueSearch(this.data.query, true);
+    return this.queueSearch(query, true);
   },
   clearQuery() { this.queueSearch("", true); },
   retry() { this.queueSearch(this.data.query, true); },

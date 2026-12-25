@@ -9,7 +9,7 @@ COPY lib ./lib
 COPY miniprogram/utils/xlsx.js ./miniprogram/utils/xlsx.js
 COPY --chown=node:node data ./data
 
-ENV NODE_ENV=production
-EXPOSE 8080
+ENV NODE_ENV=production PORT=80
+EXPOSE 80
 USER node
 CMD ["node", "index.js"]

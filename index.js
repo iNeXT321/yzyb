@@ -1,19 +1,20 @@
 const express = require("express");
 const { name, version } = require("./package.json");
-const { loadCatalog, normalize } = require("./lib/catalog");
+const { normalize } = require("./lib/catalog");
 const { createSessions, createAccountLogin } = require("./lib/auth");
 const { readFile } = require("node:fs/promises");
 const { join } = require("node:path");
-const { createStore, configuredStorage, problem } = require("./lib/store");
+const { createStore, configuredStorage, initialCatalog, problem } = require("./lib/store");
 const { addProduct, importPlan } = require("./lib/products");
 const { uploadedWorkbook } = require("./lib/workbook");
+const { loadReview } = require("./lib/review");
 
 const loginWindowMs = 60_000;
 const loginAttemptLimit = 20;
 
-function createApp({ catalog, sessions, login, storage }) {
+function createApp({ catalog, sessions, login, storage, review }) {
   const app = express();
-  const store = createStore(catalog, storage);
+  const production = { catalog, sessions, login, store: createStore(catalog, storage) };
   let loginWindow = { expiresAt: 0, attempts: 0 };
   app.disable("x-powered-by");
   app.use("/api", (req, res, next) => {
@@ -22,7 +23,7 @@ function createApp({ catalog, sessions, login, storage }) {
   });
 
   app.get(["/", "/healthz"], async (req, res) => {
-    await store.read();
+    await production.store.read();
     res.json({ service: name, version, loginMode: "account", ready: true });
   });
 
@@ -41,15 +42,18 @@ function createApp({ catalog, sessions, login, storage }) {
       return res.status(429).json({ message: "登录尝试过多，请稍后再试" });
     }
     window.attempts += 1;
-    const account = await login(username, password);
+    const scope = review?.active() && username === review.username ? review : production;
+    const account = await scope.login(username, password);
     if (!account) return res.status(401).json({ message: "账号或密码错误" });
     window.attempts -= 1;
-    res.json({ token: sessions.issue(account) });
+    res.json({ token: scope.sessions.issue(account) });
   });
 
   app.use("/api", (req, res, next) => {
     const token = req.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
-    if (!sessions.verify(token)) return res.status(401).json({ message: "请先登录" });
+    if (sessions.verify(token)) req.scope = production;
+    else if (review?.active() && review.sessions.verify(token)) req.scope = review;
+    else return res.status(401).json({ message: "请先登录" });
     next();
   });
   app.get("/api/session", (req, res) => res.json({ authenticated: true }));
@@ -60,11 +64,12 @@ function createApp({ catalog, sessions, login, storage }) {
   });
 
   app.post("/api/products", express.json({ limit: "16kb" }), async (req, res) => {
-    res.status(201).json(await store.change(current => addProduct(current, req.body)));
+    res.status(201).json(await req.scope.store.change(current => addProduct(current, req.body)));
   });
 
   app.post("/api/products/import", express.json({ limit: "1mb" }), async (req, res) => {
     const { base64, digest } = req.body || {};
+    const { store } = req.scope;
     const data = await uploadedWorkbook(base64);
     if (digest === undefined) {
       const snapshot = await store.read();
@@ -79,7 +84,7 @@ function createApp({ catalog, sessions, login, storage }) {
   });
 
   app.get("/api/products/stats", async (req, res) => {
-    res.json((await store.read()).catalog.summary());
+    res.json((await req.scope.store.read()).catalog.summary());
   });
 
   app.get("/api/products", async (req, res) => {
@@ -94,18 +99,18 @@ function createApp({ catalog, sessions, login, storage }) {
     if (typeof page !== "string" || !/^[1-9]\d{0,5}$/.test(page)) {
       return res.status(400).json({ message: "页码无效" });
     }
-    res.json((await store.read()).catalog.search(q, Number(page), { series, category, priced }));
+    res.json((await req.scope.store.read()).catalog.search(q, Number(page), { series, category, priced }));
   });
 
   app.get("/api/products/:id", async (req, res) => {
-    const product = (await store.read()).catalog.get(req.params.id);
+    const product = (await req.scope.store.read()).catalog.get(req.params.id);
     if (!product) return res.status(404).json({ message: "未找到这条配件记录" });
     res.json(product);
   });
 
   app.get("/api/products/:id/photos/:index", async (req, res) => {
     const index = req.params.index;
-    const photo = /^\d{1,2}$/.test(index) && await catalog?.photo(req.params.id, Number(index));
+    const photo = /^\d{1,2}$/.test(index) && await req.scope.catalog?.photo(req.params.id, Number(index));
     if (!photo) return res.status(404).json({ message: "未找到这张配件图片" });
     res.json(photo);
   });
@@ -126,9 +131,9 @@ function createApp({ catalog, sessions, login, storage }) {
 async function start() {
   const { LOGIN_USERNAME, LOGIN_PASSWORD_HASH, SESSION_SECRET, PORT = "8080" } = process.env;
   const storage = configuredStorage();
-  await storage.read();
   const app = createApp({
-    catalog: loadCatalog(),
+    catalog: await initialCatalog(storage),
+    review: await loadReview(storage, version),
     storage,
     sessions: createSessions(SESSION_SECRET),
     login: createAccountLogin(LOGIN_USERNAME, LOGIN_PASSWORD_HASH),
@@ -136,8 +141,7 @@ async function start() {
   app.listen(Number(PORT), "0.0.0.0", (error) => {
     if (error) {
       console.error("程赫配件查询服务启动失败", error);
-      process.exitCode = 1;
-      return;
+      process.exit(1);
     }
     console.log(`程赫配件查询服务已启动，端口 ${PORT}`);
   });

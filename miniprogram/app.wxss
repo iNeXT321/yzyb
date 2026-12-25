@@ -19,6 +19,12 @@ button {
 
 button::after { border: none; }
 
+button:not([size="mini"]) {
+  width: auto;
+  min-width: 0;
+  margin: 0;
+}
+
 .panel {
   box-sizing: border-box;
   border: 1rpx solid #d5e1e8;
@@ -30,8 +36,8 @@ button::after { border: none; }
 .model { font-family: Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
 .notice { color: #455d6e; font-size: 27rpx; line-height: 1.55; }
 
-.primary,
-.secondary {
+page button.primary,
+page button.secondary {
   display: flex;
   align-items: center;
   justify-content: center;
