@@ -3,6 +3,7 @@ WORKDIR /app
 
 COPY package*.json ./
 RUN npm ci --omit=dev
+RUN apk add --no-cache libcap && setcap cap_net_bind_service=+ep /usr/local/bin/node
 
 COPY index.js ./
 COPY lib ./lib

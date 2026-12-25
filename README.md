@@ -26,7 +26,7 @@ npm test
 
 ## 部署微信云托管
 
-1. 云托管的代码包和 GitHub 自动部署都使用根目录 Dockerfile，健康探测和容器端口统一为 80。服务名须与 miniprogram/config.js 一致。本地直接启动 Node 时默认监听 8080。
+1. 云托管的代码包和 GitHub 自动部署都使用根目录 Dockerfile，健康探测和容器端口统一为 80。容器用 node 用户运行，Node 可执行文件仅增加绑定低端口的能力。服务名须与 miniprogram/config.js 一致。本地直接启动 Node 时默认监听 8080。
 2. 在云托管控制台配置以下环境变量。同一服务的实例应使用相同的值。
    - `LOGIN_USERNAME`：配件查询账号，支持字母、数字、下划线、连字符和点。
    - `LOGIN_PASSWORD_HASH`：用下方命令生成的密码哈希。
