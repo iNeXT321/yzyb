@@ -4,6 +4,9 @@
 !index.js
 !lib/
 !lib/**
+!miniprogram/
+!miniprogram/utils/
+!miniprogram/utils/xlsx.js
 !data/
 !data/.gitkeep
 !data/catalog.json

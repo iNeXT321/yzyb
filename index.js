@@ -2,25 +2,31 @@ const express = require("express");
 const { name, version } = require("./package.json");
 const { loadCatalog, normalize } = require("./lib/catalog");
 const { createSessions, createAccountLogin } = require("./lib/auth");
+const { readFile } = require("node:fs/promises");
+const { join } = require("node:path");
+const { createStore, configuredStorage, problem } = require("./lib/store");
+const { addProduct, importPlan } = require("./lib/products");
+const { uploadedWorkbook } = require("./lib/workbook");
 
 const loginWindowMs = 60_000;
 const loginAttemptLimit = 20;
 
-function createApp({ catalog, sessions, login }) {
+function createApp({ catalog, sessions, login, storage }) {
   const app = express();
+  const store = createStore(catalog, storage);
   let loginWindow = { expiresAt: 0, attempts: 0 };
   app.disable("x-powered-by");
   app.use("/api", (req, res, next) => {
     res.set("Cache-Control", "no-store");
     next();
   });
-  app.use(express.json({ limit: "4kb" }));
 
-  app.get(["/", "/healthz"], (req, res) => {
-    res.json({ service: name, version, loginMode: "account", ready: Boolean(catalog) });
+  app.get(["/", "/healthz"], async (req, res) => {
+    await store.read();
+    res.json({ service: name, version, loginMode: "account", ready: true });
   });
 
-  app.post("/api/login", async (req, res) => {
+  app.post("/api/login", express.json({ limit: "4kb" }), async (req, res) => {
     const { username, password } = req.body || {};
     if (typeof username !== "string" || !username.length || username.length > 64 ||
         typeof password !== "string" || !password.length || password.length > 128) {
@@ -48,31 +54,58 @@ function createApp({ catalog, sessions, login }) {
   });
   app.get("/api/session", (req, res) => res.json({ authenticated: true }));
 
-  app.use("/api/products", (req, res, next) => {
-    if (!catalog) return res.status(503).json({ message: "配件目录暂未导入，请联系管理员" });
-    next();
+  app.get("/api/products/template", async (req, res) => {
+    const template = await readFile(join(__dirname, "lib/product-template.xlsx"));
+    res.json({ base64: template.toString("base64") });
   });
 
-  app.get("/api/products", (req, res) => {
-    const { q, page = "1" } = req.query;
-    if (typeof q !== "string" || q.length > 64 || normalize(q).length < 2) {
-      return res.status(400).json({ message: "请输入至少 2 位型号字符" });
+  app.post("/api/products", express.json({ limit: "16kb" }), async (req, res) => {
+    res.status(201).json(await store.change(current => addProduct(current, req.body)));
+  });
+
+  app.post("/api/products/import", express.json({ limit: "1mb" }), async (req, res) => {
+    const { base64, digest } = req.body || {};
+    const data = await uploadedWorkbook(base64);
+    if (digest === undefined) {
+      const snapshot = await store.read();
+      return res.json(importPlan(snapshot.catalog, snapshot.revision, data).result);
+    }
+    const result = await store.change((current, revision) => {
+      const plan = importPlan(current, revision, data);
+      if (digest !== plan.result.digest) throw problem("文件或目录已变化，请重新预览", 409);
+      return plan;
+    });
+    res.json(result);
+  });
+
+  app.get("/api/products/stats", async (req, res) => {
+    res.json((await store.read()).catalog.summary());
+  });
+
+  app.get("/api/products", async (req, res) => {
+    const { q = "", page = "1", series, category, priced } = req.query;
+    if (typeof q !== "string" || q.length > 64 || (q && !normalize(q))) {
+      return res.status(400).json({ message: "请输入型号、车型或类别" });
+    }
+    if ([series, category].some(value => value !== undefined && (typeof value !== "string" || value.length > 48))
+        || ![undefined, "yes", "no"].includes(priced)) {
+      return res.status(400).json({ message: "筛选条件无效" });
     }
     if (typeof page !== "string" || !/^[1-9]\d{0,5}$/.test(page)) {
       return res.status(400).json({ message: "页码无效" });
     }
-    res.json(catalog.search(q, Number(page)));
+    res.json((await store.read()).catalog.search(q, Number(page), { series, category, priced }));
   });
 
-  app.get("/api/products/:id", (req, res) => {
-    const product = catalog.get(req.params.id);
+  app.get("/api/products/:id", async (req, res) => {
+    const product = (await store.read()).catalog.get(req.params.id);
     if (!product) return res.status(404).json({ message: "未找到这条配件记录" });
     res.json(product);
   });
 
   app.get("/api/products/:id/photos/:index", async (req, res) => {
     const index = req.params.index;
-    const photo = /^\d{1,2}$/.test(index) && await catalog.photo(req.params.id, Number(index));
+    const photo = /^\d{1,2}$/.test(index) && await catalog?.photo(req.params.id, Number(index));
     if (!photo) return res.status(404).json({ message: "未找到这张配件图片" });
     res.json(photo);
   });
@@ -80,19 +113,23 @@ function createApp({ catalog, sessions, login }) {
   app.use((req, res) => res.status(404).json({ message: "页面不存在" }));
   app.use((error, req, res, next) => {
     if (res.headersSent) return next(error);
+    if (error.expose && !error.type) return res.status(error.status).json({ message: error.message });
     if (error.status === 400 || error.status === 413) {
       return res.status(error.status).json({ message: "请求格式无效" });
     }
-    console.error(error.message);
+    console.error("服务错误", error.code || error.name);
     res.status(500).json({ message: "服务暂不可用，请稍后再试" });
   });
   return app;
 }
 
-if (require.main === module) {
+async function start() {
   const { LOGIN_USERNAME, LOGIN_PASSWORD_HASH, SESSION_SECRET, PORT = "8080" } = process.env;
+  const storage = configuredStorage();
+  await storage.read();
   const app = createApp({
     catalog: loadCatalog(),
+    storage,
     sessions: createSessions(SESSION_SECRET),
     login: createAccountLogin(LOGIN_USERNAME, LOGIN_PASSWORD_HASH),
   });
@@ -103,6 +140,13 @@ if (require.main === module) {
       return;
     }
     console.log(`程赫配件查询服务已启动，端口 ${PORT}`);
+  });
+}
+
+if (require.main === module) {
+  start().catch(error => {
+    console.error("程赫目录初始化失败", error.code || error.name);
+    process.exit(1);
   });
 }
 

@@ -1,6 +1,13 @@
 # 程赫配件查询
 
-广州程赫油泵油嘴有限公司的微信小程序。使用配置好的账号和密码登录后，可按电装号或主机号查询配件，查看适用车型、发动机和外观图片。项目包含原生小程序和微信云托管 Express 服务。
+广州程赫油泵油嘴有限公司的微信小程序。登录后可按电装号、主机号、系列、类别、车型或发动机搜索，查看报价与图片。工作台支持按系列、类别和报价状态查看记录。统计单位为产品行，同一行的多个型号只计一次。
+
+## 维护产品
+
+- 手动录入时选择或填写系列与类别，电装号、主机号至少填一项。价格可以是金额、区间或报价说明，零元和未报价分别显示。
+- 在工作台下载模板，通过微信文档右上角菜单保存或转发。请保留第一行表头，把编号列设为文本以保留前导零。填好后在微信聊天中选择 .xlsx 文件。所有工作表一起预览，确认后才写入。每次最多 5,000 行，原文件不超过 100 MB，精简后的压缩表格不超过 700 KB。
+- 按系列、类别及两个编号合并，非空值更新已有资料。空白价格不会清除已有报价。重复编号有歧义、缺少型号或表头无效时，预览会列出跳过原因。若其他人已修改目录，需要重新预览。手机导入仅传表格数据，保留原有配图。
+- 首次部署可使用下方脚本同时导入图片。历史丰田报价表的第三表 Sheet2 按新版名称显示为电装，合并价格沿用对应单元格的报价。脚本与在线导入共用解析器。
 
 ## 导入配件目录
 
@@ -15,7 +22,7 @@ npm test
 
 导入脚本读取报价表包含电装号或主机号的行，并将图片导出为适合微信加载的 JPEG。跨多个产品行的图片在小程序里标记为「报价表同组参考图」。查询支持完整编号、部分编号、常见斜杠缩写以及带连字符或空格的写法，匹配结果按精确、开头匹配、部分匹配排序。
 
-`data/catalog.json` 和 `data/images/` 是部署所需的本地文件。报价表的价格列、原始文件和生成的目录均不入库。更新目录后，重新发布云托管容器以加载数据。
+初始数据和图片保存在 `data/catalog.json` 及 `data/images/`，原表、报价及生成的私有目录均不入 Git。生产环境使用云托管注入的 `MYSQL_ADDRESS`、`MYSQL_USERNAME`、`MYSQL_PASSWORD`，首次启动需有建库建表权限。新增和更新的产品保存在 `chenghe_parts.catalog_changes`，通过版本号防止并发覆盖。日常更新请走小程序，无需重新发布。初始目录 ID 由表序号、行号组成，已有线上修改时不要重排底表。未配置 MySQL 的本地开发服务使用 `data/changes.json`。
 
 ## 部署微信云托管
 
@@ -37,7 +44,7 @@ Read-Host "登录密码" -MaskInput | node -e "const fs = require('node:fs'); co
 ```powershell
 $version = (Get-Content -Raw package.json | ConvertFrom-Json).version
 New-Item -ItemType Directory -Force outputs | Out-Null
-tar -a -cf "outputs/chenghe-parts-cloud-$version.zip" Dockerfile .dockerignore package.json package-lock.json index.js lib/auth.js lib/catalog.js data/catalog.json data/images
+tar -a -cf "outputs/chenghe-parts-cloud-$version.zip" Dockerfile .dockerignore package.json package-lock.json index.js lib miniprogram/utils/xlsx.js data/catalog.json data/images
 ```
 
 ## 导入微信开发者工具

@@ -44,7 +44,7 @@ button::after { border: none; }
   line-height: 1.35;
 }
 
-.primary { color: #fff; background: #174e68; }
+.primary { color: #fff; background: #006b68; }
 .primary-hover { background: #103d53; }
 .primary[disabled] { color: #fff; background: #356077; }
 

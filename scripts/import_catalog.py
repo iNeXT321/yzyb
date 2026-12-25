@@ -5,13 +5,13 @@ import hashlib
 import io
 import json
 import posixpath
+import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
 from collections import defaultdict
 from pathlib import Path
 from zipfile import ZipFile
 
-from openpyxl import load_workbook
 from PIL import Image, ImageOps
 
 REL_NS = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
@@ -95,50 +95,27 @@ def drawing_photos(archive, drawings, products_by_row, destination):
     return photos
 
 
-def clean(value):
-    return "" if value is None else str(value).strip()
-
-
 def import_catalog(source, output):
     destination = output / "images"
     destination.mkdir(parents=True, exist_ok=True)
-    workbook = load_workbook(source, read_only=True, data_only=True)
+    parser = Path(__file__).resolve().parents[1] / "lib" / "workbook.js"
+    parsed = json.loads(subprocess.check_output(["node", str(parser), str(source)]))
+    if parsed["errors"]:
+        raise ValueError("\n".join(parsed["errors"][:10]))
+    sheets = defaultdict(dict)
+    for entry in parsed["rows"]:
+        index, number = entry["sheetIndex"], entry["number"]
+        sheets[index][number] = {"id": f"{index}-{number}", **entry["product"]}
     products = []
-    try:
-        with ZipFile(source) as archive:
-            drawings = dict(worksheet_drawings(archive))
-            for sheet_index, sheet in enumerate(workbook, 1):
-                rows = sheet.iter_rows(values_only=True, min_row=1, max_col=7)
-                header = [clean(cell) for cell in next(rows)]
-                if header[1:4] != ["电装号", "主机号", "单位"]:
-                    raise ValueError(f"{sheet.title} 的表头不符合报价表格式")
-
-                columns = {name: index for index, name in enumerate(header) if name}
-                by_row = {}
-                for row_number, row in enumerate(rows, 2):
-                    denso, oem = clean(row[1]), clean(row[2])
-                    if not denso and not oem:
-                        continue
-                    name = clean(row[0])
-                    product = {
-                        "id": f"{sheet_index}-{row_number}",
-                        "series": sheet.title,
-                        "category": "喷油器" if not name or name == "喷油器z" else name,
-                        "denso": denso,
-                        "oem": oem,
-                        "unit": clean(row[3]),
-                        "vehicle": clean(row[columns["适用车型"]]) if "适用车型" in columns else "",
-                        "engine": clean(row[columns["适用发动机"]]) if "适用发动机" in columns else "",
-                    }
-                    by_row[row_number] = product
-
-                photos = drawing_photos(archive, drawings[sheet.title], by_row, destination)
-                for row_number, product in by_row.items():
-                    product["photos"] = photos[row_number]
-                    products.append(product)
-                print(f"{sheet.title}: {len(by_row)} 条产品，{len(photos)} 条含图片")
-    finally:
-        workbook.close()
+    with ZipFile(source) as archive:
+        for index, (name, drawings) in enumerate(worksheet_drawings(archive), 1):
+            by_row = sheets[index]
+            photos = drawing_photos(archive, drawings, by_row, destination)
+            priced = sum(bool(row["price"]) for row in by_row.values())
+            print(f"{name}: {len(by_row)} 条产品，{priced} 条含价格，{len(photos)} 条含图片")
+            for row_number, product in by_row.items():
+                product["photos"] = photos[row_number]
+                products.append(product)
 
     if not products:
         raise ValueError("未找到包含型号的产品记录")

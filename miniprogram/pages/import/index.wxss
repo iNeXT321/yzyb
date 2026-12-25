@@ -1,0 +1,9 @@
+.import { padding: 28rpx 28rpx calc(36rpx + env(safe-area-inset-bottom)); }
+.section { padding: 28rpx; margin-bottom: 22rpx; }
+.notice, .error { margin: 16rpx 0; word-break: break-all; }
+.secondary, .primary { margin-top: 26rpx; }
+.link { color: #006b68; font-weight: 650; width: 100%; padding: 30rpx 0 8rpx; }
+.line { display: flex; justify-content: space-between; padding: 16rpx 0; border-top: 1rpx solid #edf2f5; }
+.total { font-weight: 650; }
+.summary { color: #006b68; font-weight: 650; padding-top: 12rpx; }
+.error { font-size: 25rpx; }

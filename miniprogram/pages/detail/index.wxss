@@ -1,6 +1,7 @@
 .detail { padding: 0 28rpx 28rpx; padding-bottom: calc(28rpx + env(safe-area-inset-bottom)); }
 .detail-header { margin: 0 -28rpx; padding: 24rpx 28rpx 32rpx; background: #111f2e; color: #fff; }
 .series { color: #bed7e3; font-size: 25rpx; }
+.quote { margin-top: 14rpx; white-space: pre-line; word-break: break-all; color: #9ce7d7; font-size: 34rpx; font-weight: 600; }
 .detail-title { margin-top: 8rpx; font-size: 47rpx; font-weight: 720; line-height: 1.25; overflow-wrap: break-word; }
 .detail-panel { margin-top: 18rpx; padding: 24rpx; }
 .field { margin-top: 16rpx; padding-top: 14rpx; border-top: 1rpx solid #d9e4eb; }

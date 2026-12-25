@@ -10,11 +10,12 @@
     <view class="detail-header">
       <text class="series">{{product.category}} · {{product.series}}</text>
       <view class="detail-title model">{{title}}</view>
+      <view class="quote" user-select>{{price}}</view>
     </view>
     <view class="panel detail-panel">
       <view class="section-title">型号与适配</view>
       <view wx:if="{{product.denso}}" class="field">
-        <view class="field-header"><text>电装号</text><button class="copy" hover-class="copy-hover" aria-label="复制电装号" data-model="{{product.denso}}" bindtap="copyModel">复制</button></view>
+        <view class="field-header"><text>{{product.modelLabel || '电装号'}}</text><button class="copy" hover-class="copy-hover" aria-label="复制型号" data-model="{{product.denso}}" bindtap="copyModel">复制</button></view>
         <view class="field-value model">{{product.denso}}</view>
       </view>
       <view wx:if="{{product.oem}}" class="field">

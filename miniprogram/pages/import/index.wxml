@@ -1,0 +1,30 @@
+<view class="import">
+  <view class="panel section" wx:if="{{!done}}">
+    <view class="section-title">从微信聊天选择表格</view>
+    <view class="notice">支持多个工作表的 .xlsx 文件。上传表格数据，保留已有图片。每次最多 5,000 行。</view>
+    <button class="secondary" disabled="{{busy}}" bindtap="choose">{{filename ? '重新选择文件' : '选择 Excel 文件'}}</button>
+    <button class="link" disabled="{{busy}}" bindtap="downloadTemplate">下载产品信息模板</button>
+  </view>
+  <view class="panel section" wx:if="{{filename}}">
+    <view class="section-title">{{done ? '导入完成' : '导入预览'}}</view>
+    <view class="notice filename">{{filename}}</view>
+    <view wx:if="{{!preview && busy}}" class="notice" role="status">正在检查工作表…</view>
+    <block wx:if="{{preview}}">
+      <view class="line" wx:for="{{preview.sheets}}" wx:key="name"><text>{{item.name}}</text><text>{{item.count}} 条</text></view>
+      <view class="line total"><text>可识别 {{preview.total}} 条</text><text>含报价 {{preview.priced}} 条</text></view>
+      <view class="summary">新增 {{preview.added}} 条，更新 {{preview.updated}} 条</view>
+      <view class="notice">未变化 {{preview.unchanged}} 条，跳过 {{preview.skipped}} 项</view>
+      <view wx:if="{{preview.skipped}}" class="error">
+        <view wx:for="{{preview.issues}}" wx:key="index">{{item}}</view>
+        <view wx:if="{{preview.skipped > 10}}">仅显示前 10 项，请修改后重新导入。</view>
+      </view>
+      <block wx:if="{{!done}}">
+        <view class="notice">按系列、类别、电装号和主机号匹配。相同产品只更新非空字段，空白价格会保留原值。</view>
+        <button wx:if="{{preview.added || preview.updated}}" class="primary" bindtap="confirm" disabled="{{busy}}" loading="{{busy}}">{{busy ? '保存中…' : '确认导入 ' + (preview.added + preview.updated) + ' 条'}}</button>
+        <view wx:else class="notice">没有可新增或更新的产品。</view>
+      </block>
+      <button wx:else class="primary" bindtap="back">返回工作台</button>
+    </block>
+  </view>
+  <view wx:if="{{error}}" class="error" role="alert">{{error}}</view>
+</view>

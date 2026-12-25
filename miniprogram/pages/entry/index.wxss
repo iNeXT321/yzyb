@@ -1,0 +1,8 @@
+.editor { display: block; padding: 28rpx 28rpx calc(36rpx + env(safe-area-inset-bottom)); }
+.form-panel { padding: 24rpx 26rpx 10rpx; margin-bottom: 22rpx; }
+.help { margin: 12rpx 0 24rpx; font-size: 25rpx; }
+.row { display: flex; align-items: center; min-height: 94rpx; border-top: 1rpx solid #edf2f5; }
+.section-title { margin-bottom: 12rpx; }
+.row text { color: #455d6e; width: 148rpx; }
+.row input { flex: 1; min-width: 0; height: 88rpx; }
+.pick { color: #006b68; padding: 22rpx 0 22rpx 20rpx; font-weight: 650; }

@@ -1,0 +1,27 @@
+<form class="editor" bindsubmit="save">
+  <view class="panel form-panel">
+    <view class="section-title">产品信息</view>
+    <view class="notice help">系列、类别必填。电装号和主机号至少填一项。</view>
+    <view class="row">
+      <text>系列</text>
+      <input name="series" maxlength="48" value="{{series}}" data-key="series" bindinput="onInput" aria-label="系列" placeholder="选择或填写系列" />
+      <picker wx:if="{{seriesNames.length}}" range="{{seriesNames}}" data-key="series" bindchange="select"><view class="pick">选择</view></picker>
+    </view>
+    <view class="row">
+      <text>产品类别</text>
+      <input name="category" maxlength="48" value="{{category}}" data-key="category" bindinput="onInput" aria-label="产品类别" placeholder="如喷油器" />
+      <picker wx:if="{{categories.length}}" range="{{categories}}" data-key="category" bindchange="select"><view class="pick">选择</view></picker>
+    </view>
+    <view class="row"><text>电装号</text><input name="denso" maxlength="512" aria-label="电装号" placeholder="如 095000-5600" /></view>
+    <view class="row"><text>主机号</text><input name="oem" maxlength="512" aria-label="主机号" placeholder="如 1465A041" /></view>
+  </view>
+  <view class="panel form-panel">
+    <view class="section-title">报价与适配</view>
+    <view class="row"><text>价格</text><input name="price" maxlength="160" aria-label="价格" placeholder="金额、区间或报价说明" /></view>
+    <view class="row"><text>单位</text><input name="unit" maxlength="16" aria-label="单位" placeholder="如支、套" /></view>
+    <view class="row"><text>适用车型</text><input name="vehicle" maxlength="512" aria-label="适用车型" placeholder="选填" /></view>
+    <view class="row"><text>发动机</text><input name="engine" maxlength="512" aria-label="适用发动机" placeholder="选填" /></view>
+  </view>
+  <view wx:if="{{error}}" role="alert" class="error help">{{error}}</view>
+  <button class="primary" form-type="submit" loading="{{busy}}" disabled="{{busy}}">保存产品</button>
+</form>

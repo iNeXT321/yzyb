@@ -1,58 +1,100 @@
 const { getToken, logout, request } = require("../../utils/api");
-const { productTitle } = require("../../utils/parts");
+const { priceText, highlight, normalize } = require("../../utils/parts");
+const { downloadTemplate } = require("../../utils/template");
+
+function resultRow(product, query) {
+  const rows = [
+    [product.modelLabel || "电装号", product.denso],
+    ["主机号", product.oem],
+    ["车型", product.vehicle],
+    ["发动机", product.engine],
+  ].filter(([, value]) => value);
+  return {
+    id: product.id, exact: product.exact, price: priceText(product.price),
+    label: highlight(product.series + " · " + product.category, query),
+    rows: rows.map(([label, value]) => ({ label, parts: highlight(value, query) })),
+  };
+}
 
 Page({
   data: {
-    query: "", results: [], total: 0, page: 0, hasMore: false,
-    state: "idle", loadingMore: false, error: "", moreError: "",
+    query: "", results: [], total: 0, page: 0, hasMore: false, filter: null,
+    state: "idle", loadingMore: false, error: "", moreError: "", statsError: "",
+    stats: null, groupBy: "series",
   },
 
   onShow() {
-    if (!getToken()) logout();
+    if (!getToken()) return logout();
+    this.refreshStats();
+  },
+
+  async refreshStats() {
+    const serial = this.serial = (this.serial || 0) + 1;
+    this.setData({ statsError: "" });
+    try {
+      const stats = await request("/api/products/stats");
+      if (serial === this.serial) this.setData({ stats });
+    } catch (error) {
+      if (serial === this.serial) this.setData({ statsError: error.message });
+    }
+  },
+
+  async onPullDownRefresh() {
+    if (this.data.state !== "idle") this.retry();
+    await this.refreshStats();
+    wx.stopPullDownRefresh();
   },
 
   onUnload() {
     clearTimeout(this.timer);
     this.revision = (this.revision || 0) + 1;
+    this.serial++;
   },
 
-  onInput(event) {
-    this.queueSearch(event.detail.value);
+  chooseGroup(event) {
+    this.setData({ groupBy: event.currentTarget.dataset.group });
   },
 
-  submit(event) {
-    const value = typeof event.detail?.value === "string" ? event.detail.value : this.data.query;
-    this.queueSearch(value, true);
+  browse(event) {
+    const { key, value, title } = event.currentTarget.dataset;
+    this.setData({ filter: { key, value, title } });
+    this.queueSearch("", true);
+    wx.pageScrollTo({ scrollTop: 0, duration: 0 });
   },
 
-  useExample(event) {
-    this.queueSearch(event.currentTarget.dataset.code, true);
-  },
-
-  clearQuery() {
+  home() {
+    this.setData({ filter: null });
     this.queueSearch("", true);
   },
 
-  retry() {
+  onInput(event) { this.queueSearch(event.detail.value); },
+  submit() {
+    if (!this.data.query.trim() && !this.data.filter) {
+      this.setData({ filter: { title: "全部产品" } });
+    }
     this.queueSearch(this.data.query, true);
   },
-
+  clearQuery() { this.queueSearch("", true); },
+  retry() { this.queueSearch(this.data.query, true); },
   logout() {
-    logout();
+    wx.showModal({ title: "退出当前账号？", success: result => { if (result.confirm) logout(); } });
   },
+  downloadTemplate,
+  entry() { wx.navigateTo({ url: "/pages/entry/index" }); },
+  upload() { wx.navigateTo({ url: "/pages/import/index" }); },
 
   queueSearch(query, immediate = false) {
     clearTimeout(this.timer);
     const revision = this.revision = (this.revision || 0) + 1;
-    const valid = query.normalize("NFKC").replace(/[^a-z0-9]/gi, "").length >= 2;
+    const valid = normalize(query).length || (!query.trim() && this.data.filter);
     const state = valid ? "loading" : query.trim() ? "short" : "idle";
     this.setData({
       query, state, results: [], total: 0, page: 0, hasMore: false,
       loadingMore: false, error: "", moreError: "",
     });
     if (!valid) return;
-    if (immediate) this.fetchPage(1, revision);
-    else this.timer = setTimeout(() => this.fetchPage(1, revision), 260);
+    if (immediate) return this.fetchPage(1, revision);
+    this.timer = setTimeout(() => this.fetchPage(1, revision), 260);
   },
 
   loadMore() {
@@ -66,22 +108,15 @@ Page({
   },
 
   async fetchPage(page, revision) {
-    const query = encodeURIComponent(this.data.query.trim());
+    const { query, filter } = this.data;
+    const scope = filter && filter.key ? "&" + filter.key + "=" + encodeURIComponent(filter.value) : "";
     try {
-      const result = await request(`/api/products?q=${query}&page=${page}`);
+      const result = await request("/api/products?q=" + encodeURIComponent(query.trim()) + "&page=" + page + scope);
       if (revision !== this.revision) return;
-
-      const results = result.results.map((product) => ({
-        ...product,
-        title: productTitle(product),
-        context: [product.vehicle, product.engine].filter(Boolean).join(" · "),
-      }));
+      const results = result.results.map(product => resultRow(product, query));
       this.setData({
         results: page === 1 ? results : this.data.results.concat(results),
-        total: result.total,
-        page,
-        hasMore: result.hasMore,
-        loadingMore: false,
+        total: result.total, page, hasMore: result.hasMore, loadingMore: false,
         state: result.total ? "results" : "empty",
       });
     } catch (error) {
@@ -92,7 +127,6 @@ Page({
   },
 
   openProduct(event) {
-    const id = encodeURIComponent(event.currentTarget.dataset.id);
-    wx.navigateTo({ url: `/pages/detail/index?id=${id}` });
+    wx.navigateTo({ url: "/pages/detail/index?id=" + encodeURIComponent(event.currentTarget.dataset.id) });
   },
 });

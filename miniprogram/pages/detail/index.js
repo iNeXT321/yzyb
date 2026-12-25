@@ -1,5 +1,5 @@
 const { request } = require("../../utils/api");
-const { productTitle } = require("../../utils/parts");
+const { productTitle, priceText } = require("../../utils/parts");
 
 const fileSystem = wx.getFileSystemManager();
 const photoPrefix = "chenghe-photo-";
@@ -32,7 +32,7 @@ Page({
     try {
       const product = await request(`/api/products/${encodeURIComponent(this.id)}`);
       if (this.closed) return;
-      this.setData({ product, title: productTitle(product), busy: false });
+      this.setData({ product, title: productTitle(product), price: priceText(product.price), busy: false });
       if (product.photos.length) this.loadPhotos();
     } catch (error) {
       if (!this.closed) this.setData({ busy: false, error: error.message });

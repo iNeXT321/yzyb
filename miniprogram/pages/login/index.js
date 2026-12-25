@@ -1,7 +1,15 @@
 const { getToken, request, signIn } = require("../../utils/api");
 
 Page({
-  data: { busy: false, error: "" },
+  data: { busy: false, error: "", visible: false },
+
+  togglePassword() {
+    this.setData({ visible: !this.data.visible });
+  },
+
+  onHide() {
+    this.setData({ visible: false });
+  },
 
   async onLoad() {
     if (!getToken()) {
@@ -27,7 +35,7 @@ Page({
       this.setData({ error: "请输入账号和密码" });
       return;
     }
-    this.setData({ busy: true, error: "" });
+    this.setData({ busy: true, error: "", visible: false });
     try {
       await this.warmup;
       await signIn(account, password);

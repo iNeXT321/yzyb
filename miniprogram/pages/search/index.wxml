@@ -1,52 +1,84 @@
-<view class="search-header">
-  <view class="header-top">
-    <text class="company">广州程赫油泵油嘴有限公司</text>
-    <button class="logout" hover-class="logout-hover" bindtap="logout">退出登录</button>
+<template name="highlight"><text wx:for="{{parts}}" wx:key="index" class="{{item.hit ? 'hit' : ''}}">{{item.text}}</text></template>
+<view class="mast">
+  <view class="line top" wx:if="{{state === 'idle'}}">
+    <text>广州程赫油泵油嘴有限公司</text>
+    <button class="exit" bindtap="logout">退出登录</button>
   </view>
-  <view class="page-title">配件型号查询</view>
-  <view class="search-box">
-    <view class="search-field">
-      <view class="search-icon" aria-hidden="true"></view>
-      <input class="search-input" aria-label="输入电装号或主机号" placeholder="电装号或主机号" placeholder-class="placeholder" value="{{query}}" maxlength="64" confirm-type="search" bindinput="onInput" bindconfirm="submit" />
-      <button wx:if="{{query}}" class="clear" hover-class="clear-hover" aria-label="清空搜索" bindtap="clearQuery">×</button>
-    </view>
-    <button class="search-button" hover-class="search-button-hover" bindtap="submit">搜索</button>
+  <view class="finder">
+    <view class="lens" aria-hidden="true"></view>
+    <input class="query" aria-label="搜索配件" placeholder="电装号、主机号、车型或类别" value="{{query}}" maxlength="64" confirm-type="search" bindinput="onInput" bindconfirm="submit" />
+    <button wx:if="{{query}}" class="clear" bindtap="clearQuery" aria-label="清空关键词">×</button>
+    <button class="go" bindtap="submit">搜索</button>
+  </view>
+  <view wx:if="{{state !== 'idle'}}" class="line scope">
+    <text>{{filter ? filter.title : '全部产品'}}</text>
+    <button class="back" bindtap="home">返回工作台</button>
   </view>
 </view>
-<view class="search-content">
-  <view wx:if="{{state === 'idle'}}" class="panel status-panel">
-    <view class="section-title">试试按型号搜索</view>
-    <view class="examples">
-      <button class="example model" hover-class="example-hover" data-code="095000-5600" bindtap="useExample">095000-5600</button>
-      <button class="example model" hover-class="example-hover" data-code="1465A041" bindtap="useExample">1465A041</button>
-    </view>
-  </view>
-  <view wx:elif="{{state === 'short'}}" class="panel status-panel notice">请输入至少 2 位型号字符。</view>
-  <view wx:elif="{{state === 'loading'}}" class="panel status-panel notice" role="status">正在查找配件…</view>
-  <view wx:elif="{{state === 'error'}}" class="panel status-panel">
-    <view class="notice error" role="alert">{{error}}</view>
-    <button class="secondary" hover-class="secondary-hover" bindtap="retry">重新查询</button>
-  </view>
-  <view wx:elif="{{state === 'empty'}}" class="panel status-panel">
-    <view class="section-title">没有找到匹配的配件</view>
-    <view class="notice status-description">请检查型号，或输入其中几位再查一次。</view>
-  </view>
-  <block wx:elif="{{state === 'results'}}">
-    <view class="results-count" role="status">找到 {{total}} 条配件</view>
-    <view wx:for="{{results}}" wx:key="id" class="panel product" hover-class="product-pressed" role="button" data-id="{{item.id}}" bindtap="openProduct">
-      <view class="product-main">
-        <view class="product-heading">
-          <text class="item-type">{{item.category}} · {{item.series}}</text>
-          <text wx:if="{{item.exact}}" class="match">精确匹配</text>
+<view class="content">
+  <block wx:if="{{state === 'idle'}}">
+    <view class="overview">
+      <image src="/assets/injector.svg" class="sketch" mode="aspectFit" aria-hidden="true" />
+      <view wx:if="{{stats}}" class="metrics">
+        <button class="all" data-title="全部产品" bindtap="browse">
+          <text class="count model">{{stats.total}}</text> 条产品 <text class="arrow">›</text>
+        </button>
+        <view class="prices">
+          <button data-title="已有报价" data-key="priced" data-value="yes" bindtap="browse">已报价 <text class="model amount">{{stats.priced}}</text></button>
+          <button data-title="暂无报价" data-key="priced" data-value="no" bindtap="browse">暂无报价 <text class="model">{{stats.total - stats.priced}}</text></button>
         </view>
-        <view class="product-model model">{{item.title}}</view>
-        <view wx:if="{{item.denso && item.denso !== item.title}}" class="product-code">电装号 {{item.denso}}</view>
-        <view wx:if="{{item.oem}}" class="product-code">主机号 {{item.oem}}</view>
-        <view wx:if="{{item.context}}" class="product-context">{{item.context}}</view>
       </view>
-      <view class="chevron" aria-hidden="true"></view>
+      <view wx:elif="{{!statsError}}" class="loading">正在读取产品目录…</view>
     </view>
-    <view wx:if="{{moreError}}" class="notice error" role="alert">{{moreError}}</view>
-    <button wx:if="{{hasMore}}" class="secondary load-more" loading="{{loadingMore}}" disabled="{{loadingMore}}" hover-class="secondary-hover" bindtap="loadMore">{{moreError ? '重新加载' : loadingMore ? '正在加载' : '查看更多'}}</button>
+    <button wx:if="{{statsError}}" class="error" bindtap="refreshStats">{{statsError}}，点此重试</button>
+    <view class="panel tools">
+      <button bindtap="entry"><view class="icon plus"></view>手动录入</button>
+      <button bindtap="upload"><view class="icon grid"></view>Excel 导入</button>
+      <button bindtap="downloadTemplate"><view class="icon down"></view>下载模板</button>
+    </view>
+    <view class="panel groups" wx:if="{{stats}}">
+      <view class="line">
+        <view class="section-title">产品分布</view>
+        <view class="switch">
+          <button class="{{groupBy === 'series' ? 'active' : ''}}" data-group="series" bindtap="chooseGroup">系列</button>
+          <button class="{{groupBy === 'categories' ? 'active' : ''}}" data-group="categories" bindtap="chooseGroup">类别</button>
+        </view>
+      </view>
+      <view class="notice caption" wx:if="{{stats.total}}">深色部分为已有报价的产品</view>
+      <view wx:else class="notice caption">还没有产品，请手动录入或从 Excel 导入。</view>
+      <button class="group" wx:for="{{groupBy === 'series' ? stats.series : stats.categories}}" wx:key="name" data-key="{{groupBy === 'series' ? 'series' : 'category'}}" data-value="{{item.name}}" data-title="{{item.name}}" bindtap="browse">
+        <view class="line">
+          <text class="group-name">{{item.name}}</text>
+          <text class="priced">已报价 {{item.priced}}</text><text class="number">{{item.count}} 条 ›</text>
+        </view>
+        <view class="track"><view class="quantity" style="width:{{item.count / stats.total * 100}}%"><view class="filled" style="width:{{item.priced / item.count * 100}}%"></view></view></view>
+      </button>
+    </view>
+  </block>
+  <view wx:elif="{{state === 'loading'}}" class="panel status notice" role="status">正在查找产品…</view>
+  <view wx:elif="{{state === 'short'}}" class="panel status notice">请输入型号、车型或类别。</view>
+  <view wx:elif="{{state === 'error'}}" class="panel status">
+    <view class="notice error">{{error}}</view><button class="secondary" bindtap="retry">重新查询</button>
+  </view>
+  <view wx:elif="{{state === 'empty'}}" class="panel status">
+    <view class="section-title">没有匹配的产品</view>
+    <view class="notice caption">试试只输编号中的几位，或返回工作台搜索全部产品。</view>
+    <button class="secondary" bindtap="entry">手动录入</button>
+  </view>
+  <block wx:else>
+    <view class="notice found" role="status">共 {{total}} 条产品</view>
+    <view wx:for="{{results}}" wx:key="id" class="panel product" hover-class="pressed" role="button" data-id="{{item.id}}" bindtap="openProduct">
+      <view class="line label">
+        <view><template is="highlight" data="{{parts:item.label}}"/></view>
+        <text wx:if="{{item.exact}}" class="exact">精确匹配</text>
+      </view>
+      <view class="field {{index === 0 ? 'main-code' : ''}}" wx:for="{{item.rows}}" wx:for-item="row" wx:key="label">
+        <text class="key">{{row.label}}</text>
+        <view class="value"><template is="highlight" data="{{parts:row.parts}}"/></view>
+      </view>
+      <view class="line footer"><text class="price {{item.price === '暂无报价' ? 'muted' : ''}}">{{item.price}}</text><text class="more">详情 ›</text></view>
+    </view>
+    <view wx:if="{{moreError}}" class="notice error">{{moreError}}</view>
+    <button wx:if="{{hasMore}}" class="secondary" loading="{{loadingMore}}" disabled="{{loadingMore}}" bindtap="loadMore">{{moreError ? '重新加载' : loadingMore ? '正在加载' : '查看更多'}}</button>
   </block>
 </view>

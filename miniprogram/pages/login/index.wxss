@@ -1,17 +1,10 @@
 .login { padding: 0 28rpx 36rpx; padding-bottom: calc(36rpx + env(safe-area-inset-bottom)); }
 .identity { margin: 0 -28rpx; padding: 48rpx 36rpx 78rpx; background: #111f2e; color: #fff; }
-.mark {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 80rpx;
-  height: 80rpx;
-  border-radius: 16rpx 16rpx 16rpx 4rpx;
-  background: #8bd8e6;
-  color: #10283a;
-  font-size: 40rpx;
-  font-weight: 750;
-}
+.identity { position: relative; overflow: hidden; }
+.sketch { position: absolute; width: 280rpx; height: 280rpx; right: -16rpx; top: 10rpx; }
+.password-row { position: relative; }
+.password { padding-right: 118rpx; }
+.reveal { position: absolute; top: 0; right: 0; width: 112rpx; line-height: 88rpx; color: #006b68; font-size: 27rpx; }
 
 .company { display: block; margin-top: 26rpx; color: #b6ceda; font-size: 25rpx; }
 .identity-title { margin: 8rpx 0 10rpx; font-size: 53rpx; line-height: 1.25; font-weight: 750; }
